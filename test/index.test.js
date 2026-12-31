@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterBy, findMatch, hasGeorgian, matches, normalize, numberToWords, slugify, toGeorgian, toLatin } from '../src/index.js';
+import { filterBy, findMatch, hasGeorgian, matches, normalize, numberToWords, slugify, syllables, toGeorgian, toLatin } from '../src/index.js';
 
 test('transliterates with the national system', () => {
   assert.equal(toLatin('წყალი'), "ts'q'ali");
@@ -101,4 +101,17 @@ test('text functions reject non-string inputs with clear TypeErrors', () => {
       }
     }
   }
+});
+
+
+test('syllables counts Georgian syllables and rejects non-Georgian input', () => {
+  assert.equal(syllables('მზე'), 1);
+  assert.equal(syllables('წყალი'), 2);
+  assert.equal(syllables('თბილისი'), 3);
+  assert.equal(syllables('საქართველო'), 4);
+  assert.equal(syllables('გამარჯობა'), 4);
+  assert.equal(syllables('მრავალფეროვანი'), 6);
+  assert.throws(() => syllables('hello'), Error);
+  assert.throws(() => syllables('123'), Error);
+  assert.throws(() => syllables(''), Error);
 });
