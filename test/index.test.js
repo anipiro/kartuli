@@ -73,3 +73,32 @@ test('makes slugs and detects Georgian', () => {
   assert.ok(hasGeorgian('hello გამარჯობა'));
   assert.ok(!hasGeorgian('hello'));
 });
+test('text functions reject non-string inputs with clear TypeErrors', () => {
+  const functions = [
+    ['hasGeorgian', hasGeorgian, ['text']],
+    ['toLatin', toLatin, ['text']],
+    ['toGeorgian', toGeorgian, ['text']],
+    ['normalize', normalize, ['text']],
+    ['matches', matches, ['text', 'query']],
+    ['findMatch', findMatch, ['text', 'query']],
+    ['slugify', slugify, ['text']],
+  ];
+
+  for (const [name, fn, parameters] of functions) {
+    for (const value of [null, undefined, 123]) {
+      for (const parameter of parameters) {
+        const args = parameters.map((item) =>
+          item === parameter ? value : 'valid text'
+        );
+
+        assert.throws(
+          () => fn(...args),
+          {
+            name: 'TypeError',
+            message: `${name}: ${parameter} must be a string`,
+          }
+        );
+      }
+    }
+  }
+});

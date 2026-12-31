@@ -1,5 +1,6 @@
 // People type Georgian in Latin letters in many ways: "wyali", "tsqali", "ts'q'ali".
 // Both spellings are reduced to one simple form that can be compared.
+import { assertText } from './validate.js';
 const CASUAL = {
   sh: 'შ', ch: 'ჩ', gh: 'გ', kh: 'ხ', ts: 'ც', dz: 'ძ', zh: 'ჟ',
   a: 'ა', b: 'ბ', c: 'ც', d: 'დ', e: 'ე', f: 'ფ', g: 'გ', h: 'ჰ', i: 'ი', j: 'ჯ', k: 'ქ', l: 'ლ',
@@ -12,25 +13,29 @@ const DIGRAPHS = new Set(['sh', 'ch', 'gh', 'kh', 'ts', 'dz', 'zh']);
 const APOSTROPHES = new Set(["'", '’', 'ʼ', '`']);
 
 /** One comparable form for Georgian and casual Latin spelling. Not meant for display. */
-export const normalize = (text) =>
-  text
+export const normalize = (text) => {
+  assertText('normalize', 'text', text);
+
+  return text
     .toLowerCase()
     .replace(/['’ʼ`]/g, '')
     .replace(/sh|ch|gh|kh|ts|dz|zh|[a-z]/g, (match) => CASUAL[match])
     .replace(/[ტკპყჭწღ]/g, (letter) => MERGED[letter])
     .replace(/[^ა-ჰ0-9]+/g, ' ')
     .trim();
+};
 
 /** True if `text` contains `query`, whichever alphabet either is typed in. */
 export const matches = (text, query) => {
+  assertText('matches', 'text', text);
+  assertText('matches', 'query', query);
+
   const needle = normalize(query);
   return needle !== '' && normalize(text).includes(needle);
 };
-
 /** Keep the original items whose selected text matches the query. */
 export const filterBy = (list, query, getText) =>
   list.filter((item) => matches(getText(item), query));
-
 /**
  * Normalize text while keeping the original UTF-16 range for every output character.
  * The mapping lets findMatch return offsets that can be passed to String.prototype.slice.
@@ -102,6 +107,9 @@ const normalizeWithRanges = (text) => {
  * or null when the query is empty or cannot be found.
  */
 export const findMatch = (text, query) => {
+  assertText('findMatch', 'text', text);
+  assertText('findMatch', 'query', query);
+
   const needle = normalize(query);
   if (needle === '') return null;
 
