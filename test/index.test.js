@@ -104,14 +104,16 @@ test('text functions reject non-string inputs with clear TypeErrors', () => {
 });
 
 
-test('syllables counts Georgian syllables and rejects non-Georgian input', () => {
+test('syllables counts Georgian syllables and handles non-Georgian input', () => {
   assert.equal(syllables('მზე'), 1);
   assert.equal(syllables('წყალი'), 2);
   assert.equal(syllables('თბილისი'), 3);
   assert.equal(syllables('საქართველო'), 4);
   assert.equal(syllables('გამარჯობა'), 4);
+  assert.equal(syllables('ბიბლიოთეკა'), 5);
   assert.equal(syllables('მრავალფეროვანი'), 6);
-  assert.throws(() => syllables('hello'), Error);
-  assert.throws(() => syllables('123'), Error);
-  assert.throws(() => syllables(''), Error);
+  assert.equal(syllables('hello'), 0);
+  assert.equal(syllables('123'), 0);
+  assert.equal(syllables(''), 0);
+  assert.throws(() => syllables(null), TypeError);
 });
