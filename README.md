@@ -20,13 +20,16 @@ npm install github:anipiro/kartuli
 ```
 
 ```js
-import { matches, numberToWords, slugify, toGeorgian, toLatin } from 'kartuli';
+import { filterBy, matches, numberToWords, slugify, toGeorgian, toLatin } from 'kartuli';
 
 matches('ვარდების თაიგული', 'vardebi'); // true
 toLatin('წყალი');                        // "ts'q'ali"
 toGeorgian("ts'q'ali");                  // "წყალი"
 numberToWords(1995);                     // "ათას ცხრაას ოთხმოცდათხუთმეტი"
 slugify('ვარდების თაიგული');             // "vardebis-taiguli"
+
+const shops = [{ name: 'ვარდები' }, { name: 'ტიტები' }];
+filterBy(shops, 'vardebi', (shop) => shop.name); // [{ name: 'ვარდები' }]
 ```
 
 | Function | What it does |
@@ -36,6 +39,7 @@ slugify('ვარდების თაიგული');             // "varde
 | `toGeorgian(text)` | Latin with apostrophes back to Georgian |
 | `normalize(text)` | One comparable form for either alphabet |
 | `matches(text, query)` | Does the text contain the query, in either alphabet? |
+| `filterBy(list, query, getText)` | Keep items whose selected text matches in either alphabet. An empty query returns `[]`. |
 | `findMatch(text, query)` | Where the first match starts and ends in the text, or `null` |
 | `numberToWords(n)` | A whole number in Georgian words |
 | `slugify(text)` | Text for a web address |

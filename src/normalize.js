@@ -27,6 +27,10 @@ export const matches = (text, query) => {
   return needle !== '' && normalize(text).includes(needle);
 };
 
+/** Keep the original items whose selected text matches the query. */
+export const filterBy = (list, query, getText) =>
+  list.filter((item) => matches(getText(item), query));
+
 /**
  * Normalize text while keeping the original UTF-16 range for every output character.
  * The mapping lets findMatch return offsets that can be passed to String.prototype.slice.

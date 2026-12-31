@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findMatch, hasGeorgian, matches, normalize, numberToWords, slugify, toGeorgian, toLatin } from '../src/index.js';
+import { filterBy, findMatch, hasGeorgian, matches, normalize, numberToWords, slugify, toGeorgian, toLatin } from '../src/index.js';
 
 test('transliterates with the national system', () => {
   assert.equal(toLatin('წყალი'), "ts'q'ali");
@@ -19,6 +19,22 @@ test('matches casual Latin spelling', () => {
   assert.ok(matches('ra girs mitana?', 'მიტან'));
   assert.ok(!matches('ტიტები', 'vardi'));
   assert.ok(!matches('ტიტები', '?!'));
+});
+
+test('filterBy keeps matching items in order across both alphabets', () => {
+  const shops = [{ name: 'ვარდების თაიგული' }, { name: 'ტიტები' }, { name: 'Vardebi' }];
+  const byName = (shop) => shop.name;
+  const results = filterBy(shops, 'vardebi', byName);
+  assert.deepEqual(results, [shops[0], shops[2]]);
+  assert.equal(results[0], shops[0]);
+  assert.deepEqual(filterBy(shops, 'ვარდები', byName), results);
+});
+
+test('filterBy returns no items for an empty list or query', () => {
+  const byName = (shop) => shop.name;
+  assert.deepEqual(filterBy([], 'vardebi', byName), []);
+  assert.deepEqual(filterBy([{ name: 'ვარდები' }], '', byName), []);
+  assert.deepEqual(filterBy([{ name: 'ვარდები' }], '?!', byName), []);
 });
 
 test('findMatch returns original text offsets across both alphabets', () => {

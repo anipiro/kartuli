@@ -3,6 +3,7 @@ export function toLatin(text: string): string;
 export function toGeorgian(text: string): string;
 export function normalize(text: string): string;
 export function matches(text: string, query: string): boolean;
+export function filterBy<T>(list: readonly T[], query: string, getText: (item: T) => string): T[];
 export function findMatch(text: string, query: string): { start: number; end: number } | null;
 export function numberToWords(n: number): string;
 export function slugify(text: string): string;
