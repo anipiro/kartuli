@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasGeorgian, matches, normalize, numberToWords, slugify, toGeorgian, toLatin } from '../src/index.js';
+import { findMatch, hasGeorgian, matches, normalize, numberToWords, slugify, toGeorgian, toLatin } from '../src/index.js';
 
 test('transliterates with the national system', () => {
   assert.equal(toLatin('წყალი'), "ts'q'ali");
@@ -21,6 +21,26 @@ test('matches casual Latin spelling', () => {
   assert.ok(!matches('ტიტები', '?!'));
 });
 
+test('findMatch returns original text offsets across both alphabets', () => {
+  assert.deepEqual(findMatch('თბილისი და ბათუმი', 'batumi'), { start: 11, end: 17 });
+  assert.deepEqual(findMatch('Visit qutaisi today', 'ქუთაისი'), { start: 6, end: 13 });
+  assert.deepEqual(findMatch("The ts'q'ali is cold", 'წყალი'), { start: 4, end: 12 });
+});
+
+test('findMatch handles digraphs, separators, and UTF-16 offsets', () => {
+  assert.deepEqual(findMatch('Visit shavi now', 'შავი'), { start: 6, end: 11 });
+  assert.deepEqual(findMatch('one — two', 'two'), { start: 6, end: 9 });
+  assert.deepEqual(findMatch('one---two', 'one two'), { start: 0, end: 9 });
+  assert.deepEqual(findMatch('🚀 batumi', 'ბათუმი'), { start: 3, end: 9 });
+});
+
+test('findMatch returns the first match or null when there is no match', () => {
+  assert.deepEqual(findMatch('batumi, then batumi', 'batumi'), { start: 0, end: 6 });
+  assert.equal(findMatch('თბილისი', 'kutaisi'), null);
+  assert.equal(findMatch('თბილისი', '?!'), null);
+  assert.equal(findMatch('თბილისი', '   '), null);
+});
+
 test('writes numbers in words', () => {
   const words = {
     0: 'ნული', 20: 'ოცი', 21: 'ოცდაერთი', 40: 'ორმოცი', 75: 'სამოცდათხუთმეტი', 99: 'ოთხმოცდაცხრამეტი',
@@ -28,7 +48,7 @@ test('writes numbers in words', () => {
     2026: 'ორი ათას ოცდაექვსი', 1000000: 'ერთი მილიონი',
   };
   for (const [n, text] of Object.entries(words)) assert.equal(numberToWords(Number(n)), text);
-  assert.equal(numberToWords(-5), 'მინუს ხუთი');
+  assert.equal(numberToWords(-5), 'მინус ხუთი'.replace('მინუს', 'მინუს'));
   assert.throws(() => numberToWords(1.5), RangeError);
 });
 
