@@ -8,6 +8,8 @@ const CASUAL = {
 };
 // Letters that casual Latin typing cannot tell apart.
 const MERGED = { ტ: 'თ', კ: 'ქ', პ: 'ფ', ყ: 'ქ', ჭ: 'ჩ', წ: 'ც', ღ: 'გ' };
+const DIGRAPHS = new Set(['sh', 'ch', 'gh', 'kh', 'ts', 'dz', 'zh']);
+const APOSTROPHES = new Set(["'", '’', 'ʼ', '`']);
 
 /** One comparable form for Georgian and casual Latin spelling. Not meant for display. */
 export const normalize = (text) =>
@@ -23,4 +25,88 @@ export const normalize = (text) =>
 export const matches = (text, query) => {
   const needle = normalize(query);
   return needle !== '' && normalize(text).includes(needle);
+};
+
+/**
+ * Normalize text while keeping the original UTF-16 range for every output character.
+ * The mapping lets findMatch return offsets that can be passed to String.prototype.slice.
+ */
+const normalizeWithRanges = (text) => {
+  const characters = [];
+  let offset = 0;
+
+  // Lowercase one original code point at a time so even case-folding expansions
+  // keep a link to the correct position in the original string.
+  for (const original of text) {
+    const start = offset;
+    offset += original.length;
+    for (const character of original.toLowerCase()) {
+      if (!APOSTROPHES.has(character)) characters.push({ character, start, end: offset });
+    }
+  }
+
+  const normalized = [];
+  const ranges = [];
+  let separator = null;
+
+  for (let index = 0; index < characters.length;) {
+    const current = characters[index];
+    let replacement;
+    let consumed = 1;
+
+    if (current.character >= 'a' && current.character <= 'z') {
+      const next = characters[index + 1];
+      const pair = current.character + (next?.character ?? '');
+      if (DIGRAPHS.has(pair)) {
+        replacement = CASUAL[pair];
+        consumed = 2;
+      } else {
+        replacement = CASUAL[current.character];
+      }
+    } else if (current.character >= 'ა' && current.character <= 'ჰ') {
+      replacement = MERGED[current.character] ?? current.character;
+    } else if (current.character >= '0' && current.character <= '9') {
+      replacement = current.character;
+    }
+
+    if (replacement !== undefined) {
+      if (separator && normalized.length > 0) {
+        normalized.push(' ');
+        ranges.push(separator);
+      }
+      separator = null;
+      const last = characters[index + consumed - 1];
+      normalized.push(replacement);
+      ranges.push({ start: current.start, end: last.end });
+      index += consumed;
+    } else {
+      if (separator) {
+        separator.end = current.end;
+      } else {
+        separator = { start: current.start, end: current.end };
+      }
+      index += 1;
+    }
+  }
+
+  return { value: normalized.join(''), ranges };
+};
+
+/**
+ * Find the first normalized occurrence of `query` in `text`.
+ * Returns original-string UTF-16 offsets with an inclusive start and exclusive end,
+ * or null when the query is empty or cannot be found.
+ */
+export const findMatch = (text, query) => {
+  const needle = normalize(query);
+  if (needle === '') return null;
+
+  const { value, ranges } = normalizeWithRanges(text);
+  const index = value.indexOf(needle);
+  if (index === -1) return null;
+
+  return {
+    start: ranges[index].start,
+    end: ranges[index + needle.length - 1].end,
+  };
 };
