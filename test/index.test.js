@@ -73,6 +73,18 @@ test('makes slugs and detects Georgian', () => {
   assert.ok(hasGeorgian('hello გამარჯობა'));
   assert.ok(!hasGeorgian('hello'));
 });
+test('slugify accepts an optional maximum length', () => {
+  assert.equal(slugify('one two three', { maxLength: 8 }), 'one-two');
+  assert.equal(slugify('one two three', { maxLength: 7 }), 'one-two');
+  assert.equal(slugify('superlongword', { maxLength: 5 }), 'super');
+  assert.equal(slugify('one two', { maxLength: 7 }), 'one-two');
+  assert.equal(slugify('one two', { maxLength: 0 }), '');
+  assert.equal(slugify('one two three'), 'one-two-three');
+  assert.equal(slugify('ვარდების თაიგული', { maxLength: 10 }), 'vardebis');
+  assert.throws(() => slugify('one two', { maxLength: -1 }), RangeError);
+  assert.throws(() => slugify('one two', { maxLength: 2.5 }), RangeError);
+});
+
 test('text functions reject non-string inputs with clear TypeErrors', () => {
   const functions = [
     ['hasGeorgian', hasGeorgian, ['text']],

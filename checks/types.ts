@@ -6,6 +6,7 @@ const georgian: string = toGeorgian(latin);
 const normalized: string = normalize(georgian);
 const hasLetters: boolean = hasGeorgian(normalized);
 const slug: string = slugify(name);
+const shortSlug: string = slugify(name, { maxLength: 40 });
 const words: string = numberToWords(42);
 const found: boolean = matches(name, latin);
 const match: { start: number; end: number } | null = findMatch(name, latin);
