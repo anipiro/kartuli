@@ -48,7 +48,7 @@ test('writes numbers in words', () => {
     2026: 'ორი ათას ოცდაექვსი', 1000000: 'ერთი მილიონი',
   };
   for (const [n, text] of Object.entries(words)) assert.equal(numberToWords(Number(n)), text);
-  assert.equal(numberToWords(-5), 'მინус ხუთი'.replace('მინუს', 'მინუს'));
+  assert.equal(numberToWords(-5), 'მინუს ხუთი');
   assert.throws(() => numberToWords(1.5), RangeError);
 });
 
