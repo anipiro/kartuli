@@ -252,3 +252,45 @@ test('looksLikeGeorgian rejects English, Georgian script and text without words'
   assert.equal(looksLikeGeorgian('123 ?!'), false);
   assert.throws(() => looksLikeGeorgian(null), TypeError);
 });
+
+// Small seeded random generator (mulberry32): the same seed always gives the same numbers from 0 to 1.
+const seededRandom = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+};
+
+test('random strings never throw, and normalizing twice changes nothing', () => {
+  const pieces = [
+    ...'აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ',
+    ...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    ...'0123456789',
+    ...'🚀😀🌹❤',
+    ...' \'-',
+  ];
+  // The same strings on every run. Try others with an environment variable: SEED=2 npm test
+  const seed = Number(process.env.SEED ?? 1);
+  assert.ok(Number.isInteger(seed), 'SEED must be a whole number');
+  const next = seededRandom(seed);
+  const random = (limit) => Math.floor(next() * limit);
+  const randomText = () => Array.from({ length: random(30) }, () => pieces[random(pieces.length)]).join('');
+  const functions = { hasGeorgian, looksLikeGeorgian, toLatin, toGeorgian, normalize, slugify, syllables };
+
+  for (let i = 0; i < 3000; i += 1) {
+    const text = randomText();
+    const query = randomText();
+    const input = `seed ${seed}, text ${JSON.stringify(text)}, query ${JSON.stringify(query)}`;
+
+    for (const [name, fn] of Object.entries(functions)) {
+      assert.doesNotThrow(() => fn(text), `${name} threw on ${input}`);
+    }
+    assert.doesNotThrow(() => matches(text, query), `matches threw on ${input}`);
+    assert.doesNotThrow(() => matches(text, query, { fuzzy: true }), `fuzzy matches threw on ${input}`);
+    assert.doesNotThrow(() => filterBy([text], query, (item) => item), `filterBy threw on ${input}`);
+    assert.doesNotThrow(() => findMatch(text, query), `findMatch threw on ${input}`);
+
+    const once = normalize(text);
+    assert.equal(normalize(once), once, `normalize twice differs for ${input}`);
+  }
+});
