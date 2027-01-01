@@ -2,7 +2,7 @@
 
 from .alphabet import has_georgian
 from .normalize import normalize
-from .transliterate import to_latin
+from .transliterate import to_georgian, to_latin
 
 _TO_TWENTY = (
     "ნული", "ერთი", "ორი", "სამი", "ოთხი", "ხუთი", "ექვსი", "შვიდი", "რვა", "ცხრა", "ათი",
@@ -45,4 +45,4 @@ def number_to_words(n: int) -> str:
     return below_1000(n)
 
 
-__all__ = ["has_georgian", "normalize", "number_to_words", "to_latin"]
+__all__ = ["has_georgian", "normalize", "number_to_words", "to_georgian", "to_latin"]
