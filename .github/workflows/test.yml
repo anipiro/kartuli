@@ -23,3 +23,19 @@ jobs:
         with: { python-version: '${{ matrix.python }}' }
       - run: python -m unittest discover tests
         working-directory: python
+  bun:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: latest }
+      - run: bun checks/runtimes.js
+  deno:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      # The npm package and its tests belong to Node; Deno only needs the
+      # source to work, so the check reads it straight from src/.
+      - run: deno run --allow-read checks/runtimes.js
