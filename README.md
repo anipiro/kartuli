@@ -53,7 +53,7 @@ A [Python version](python/README.md) has just started, and most of its functions
 - `looksLikeGeorgian` checks a short list of common words, so it can miss Georgian sentences that use none of them, and very short text can fool it.
 - `normalize` merges similar letters such as თ and ტ, so a few different words look the same. Use it to search, not to show text.
 - `decline` knows regular nouns ending in ი, singular or plural (`სახლები`). It throws a `RangeError` for the exceptions listed in [decline.js](src/decline.js), such as წყალი (წყლის) and მინდორი (მინდვრის). The list is not complete, and a noun missing from it gets the regular form.
-- `toGeorgian` reads `ts` as ც, so თ followed by ს does not survive a round trip.
+- `toGeorgian` reads `ts` as ც, so თ followed by ს does not survive a round trip. The two Latin spellings that have this problem are marked with a middle dot (·, U+00B7): `toLatin` writes თს as `t·s`, დზ as `d·z`, ცჰ as `ts·h` and ძჰ as `dz·h`, and `toGeorgian` reads the dot back. Without a dot, `tsh` and `dzh` are read as the everyday pairs თშ and დჟ, so `saatshi` comes back as საათში; the rare pair in borrowed names such as ალცჰაიმერი (Alzheimer) needs the dot: `alts·haimeri`.
 
 ## Run it on your computer
 
