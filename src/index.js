@@ -6,3 +6,4 @@ export { slugify } from './slugify.js';
 export { syllables } from './syllables.js';
 export { decline } from './decline.js';
 export { looksLikeGeorgian } from './detect.js';
+export { fixLayout } from './layout.js';

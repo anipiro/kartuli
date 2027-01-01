@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decline, filterBy, findMatch, hasGeorgian, looksLikeGeorgian, matches, moneyToWords, normalize, numberToWords, slugify, syllables, toGeorgian, toLatin } from '../src/index.js';
+import { decline, filterBy, findMatch, fixLayout, hasGeorgian, looksLikeGeorgian, matches, moneyToWords, normalize, numberToWords, slugify, syllables, toGeorgian, toLatin } from '../src/index.js';
 
 test('transliterates with the national system', () => {
   assert.equal(toLatin('წყალი'), "ts'q'ali");
@@ -343,4 +343,35 @@ test('random strings never throw, and normalizing twice changes nothing', () => 
     const once = normalize(text);
     assert.equal(normalize(once), once, `normalize twice differs for ${input}`);
   }
+});
+
+test('fixLayout converts Latin QWERTY keys to Georgian', () => {
+  assert.equal(fixLayout('qwertyuiop'), 'ქწერტყუიოპ');
+  assert.equal(fixLayout('asdfghjkl'), 'ასდფგჰჯკლ');
+  assert.equal(fixLayout('zxcvbnm'), 'ზხცვბნმ');
+});
+
+test('fixLayout handles uppercase shifted keys', () => {
+  assert.equal(fixLayout('WRTSJZC'), 'ჭღთშჟძჩ');
+  assert.equal(fixLayout('Tt'), 'თტ');
+});
+
+test('fixLayout preserves spaces, numbers and punctuation', () => {
+  assert.equal(fixLayout('Hello World! 123'), 'ჰელლო ჭორლდ! 123');
+});
+
+test('fixLayout handles Georgian text unchanged', () => {
+  assert.equal(fixLayout('გამარჯობა'), 'გამარჯობა');
+});
+
+test('fixLayout validates input', () => {
+  assert.throws(() => fixLayout(null), TypeError);
+});
+
+test('fixLayout converts common Georgian words', () => {
+  assert.equal(fixLayout('wyali'), 'წყალი');
+  assert.equal(fixLayout('vardi'), 'ვარდი');
+  assert.equal(fixLayout('saxli'), 'სახლი');
+  assert.equal(fixLayout('tbilisi'), 'ტბილისი');
+  assert.equal(fixLayout('gamarjoba'), 'გამარჯობა');
 });
