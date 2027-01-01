@@ -1,6 +1,6 @@
 # kartuli for Python
 
-The Python version of [kartuli](../README.md). No dependencies, Python 3.10 or newer. It is new: `has_georgian`, `to_latin` and `number_to_words` work, and the other functions are open tasks.
+The Python version of [kartuli](../README.md). No dependencies, Python 3.10 or newer. It is new: `has_georgian`, `to_latin`, `number_to_words` and `normalize` work, and the other functions are open tasks.
 
 ```python
 from kartuli import has_georgian, to_latin
