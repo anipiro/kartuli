@@ -21,6 +21,23 @@ test('matches casual Latin spelling', () => {
   assert.ok(!matches('ტიტები', '?!'));
 });
 
+test('normalize handles mixed Georgian, English, numbers, emoji, and line breaks', () => {
+  assert.equal(normalize('გამარჯობა, hello! 123 😀'), 'გამარჯობა ჰელლო 123');
+  assert.equal(normalize('თბილისი\nBatumi\t42'), 'თბილისი ბათუმი 42');
+  assert.equal(normalize('hello😀world'), 'ჰელლო ცორლდ');
+  assert.equal(normalize('😀🚀🌹'), '');
+  assert.equal(normalize(''), '');
+});
+
+test('matches handles mixed text, numbers, emoji, and line breaks', () => {
+  assert.equal(matches('გამარჯობა, hello! 123 😀', 'hello'), true);
+  assert.equal(matches('თბილისი\nBatumi\t42', 'ბათუმი'), true);
+  assert.equal(matches('Order 🚀 123', '123'), true);
+  assert.equal(matches('🚀😀🌹', 'ბათუმი'), false);
+  assert.equal(matches('', 'hello'), false);
+  assert.equal(matches('hello', ''), false);
+});
+
 test('filterBy keeps matching items in order across both alphabets', () => {
   const shops = [{ name: 'ვარდების თაიგული' }, { name: 'ტიტები' }, { name: 'Vardebi' }];
   const byName = (shop) => shop.name;
