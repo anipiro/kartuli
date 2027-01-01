@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decline, filterBy, findMatch, hasGeorgian, looksLikeGeorgian, matches, normalize, numberToWords, slugify, syllables, toGeorgian, toLatin } from '../src/index.js';
+import { decline, filterBy, findMatch, hasGeorgian, looksLikeGeorgian, matches, moneyToWords, normalize, numberToWords, slugify, syllables, toGeorgian, toLatin } from '../src/index.js';
 
 test('transliterates with the national system', () => {
   assert.equal(toLatin('წყალი'), "ts'q'ali");
@@ -66,6 +66,39 @@ test('writes numbers in words', () => {
   for (const [n, text] of Object.entries(words)) assert.equal(numberToWords(Number(n)), text);
   assert.equal(numberToWords(-5), 'მინუს ხუთი');
   assert.throws(() => numberToWords(1.5), RangeError);
+});
+
+test('moneyToWords writes lari and tetri, leaving out an empty part', () => {
+  assert.equal(moneyToWords(25.5), 'ოცდახუთი ლარი და ორმოცდაათი თეთრი');
+  assert.equal(moneyToWords(350.5), 'სამას ორმოცდაათი ლარი და ორმოცდაათი თეთრი');
+  assert.equal(moneyToWords(175.25), 'ას სამოცდათხუთმეტი ლარი და ოცდახუთი თეთრი');
+  assert.equal(moneyToWords(1800), 'ათას რვაასი ლარი');
+  assert.equal(moneyToWords(1), 'ერთი ლარი');
+  assert.equal(moneyToWords(0.5), 'ორმოცდაათი თეთრი');
+  assert.equal(moneyToWords(0.01), 'ერთი თეთრი');
+});
+
+test('moneyToWords rounds to the nearest tetri before splitting', () => {
+  assert.equal(moneyToWords(1.999), 'ორი ლარი');
+  assert.equal(moneyToWords(1.004), 'ერთი ლარი');
+  assert.equal(moneyToWords(1.005), 'ერთი ლარი და ერთი თეთრი');
+  assert.equal(moneyToWords(-1.005), 'მინუს ერთი ლარი და ერთი თეთრი');
+  assert.equal(moneyToWords(2.675), 'ორი ლარი და სამოცდარვა თეთრი');
+});
+
+test('moneyToWords puts one minus in front, but never on zero', () => {
+  assert.equal(moneyToWords(-0.5), 'მინუს ორმოცდაათი თეთრი');
+  assert.equal(moneyToWords(-25.5), 'მინუს ოცდახუთი ლარი და ორმოცდაათი თეთრი');
+  for (const zero of [0, -0, 0.004, -0.004]) assert.equal(moneyToWords(zero), 'ნული ლარი');
+});
+
+test('moneyToWords rejects non-numbers and amounts that are too large', () => {
+  const largest = `${numberToWords(999999999999)} ლარი და ოთხმოცდაცხრამეტი თეთრი`;
+  assert.equal(moneyToWords(999999999999.99), largest);
+  assert.equal(moneyToWords(-999999999999.99), `მინუს ${largest}`);
+  for (const bad of [NaN, Infinity, -Infinity, '25', null, undefined, 999999999999.995, 1e12, -1e12]) {
+    assert.throws(() => moneyToWords(bad), { name: 'RangeError', message: /^moneyToWords / }, String(bad));
+  }
 });
 
 test('makes slugs and detects Georgian', () => {

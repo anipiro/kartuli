@@ -35,3 +35,19 @@ export const numberToWords = (n) => {
   }
   return below1000(n);
 };
+
+/** Amount in lari and tetri in Georgian words: 25.5 becomes "ოცდახუთი ლარი და ორმოცდაათი თეთრი". */
+export const moneyToWords = (amount) => {
+  // 1.005 * 100 is just under 100.5 in floating point; 15 digits drop that error before rounding.
+  const total = typeof amount === 'number' ? Math.round(Number((Math.abs(amount) * 100).toPrecision(15))) : NaN;
+  if (!(total < 1e14)) {
+    throw new RangeError('moneyToWords needs a number that rounds to between -999999999999.99 and 999999999999.99');
+  }
+  const lari = Math.floor(total / 100);
+  const tetri = total % 100;
+  const parts = [];
+  if (lari || !tetri) parts.push(`${numberToWords(lari)} ლარი`);
+  if (tetri) parts.push(`${numberToWords(tetri)} თეთრი`);
+  const words = parts.join(' და ');
+  return amount < 0 && total ? `მინუს ${words}` : words;
+};

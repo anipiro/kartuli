@@ -43,6 +43,7 @@ filterBy(shops, 'vardebi', (shop) => shop.name); // [{ name: 'ვარდებ
 | `filterBy(list, query, getText, options?)` | Keep items whose selected text matches in either alphabet. An empty query returns `[]`. |
 | `findMatch(text, query)` | Where the first match starts and ends in the text, or `null` |
 | `numberToWords(n)` | A whole number in Georgian words |
+| `moneyToWords(amount)` | An amount in lari and tetri in Georgian words, rounded to the nearest tetri |
 | `slugify(text)` | Text for a web address |
 | `decline(noun, case)` | One case of a regular noun ending in ი: `decline('სახლი', 'ergative')` is `სახლმა` |
 
