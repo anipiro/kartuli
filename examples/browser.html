@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>kartuli in the browser</title>
+</head>
+<body>
+  <h1>kartuli in the browser</h1>
+  <p>Type Georgian text and see it in Latin letters. No build step: this page
+     loads the library directly as an ES module.</p>
+  <label>
+    Georgian
+    <input id="georgian" type="text" value="თბილისი" autocomplete="off">
+  </label>
+  <p>Latin: <output id="latin" for="georgian"></output></p>
+
+  <script type="module">
+    import { toLatin } from '../src/index.js';
+
+    const input = document.getElementById('georgian');
+    const output = document.getElementById('latin');
+    const show = () => { output.textContent = toLatin(input.value); };
+    input.addEventListener('input', show);
+    show();
+  </script>
+</body>
+</html>
