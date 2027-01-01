@@ -11,8 +11,10 @@ const shortSlug: string = slugify(name, { maxLength: 40 });
 const words: string = numberToWords(42);
 const ergative: string = decline('სახლი', 'ergative');
 const found: boolean = matches(name, latin);
+const fuzzyFound: boolean = matches('ვარდები', 'vradebi', { fuzzy: true });
 const match: { start: number; end: number } | null = findMatch(name, latin);
 
 const countries: readonly { name: string; id: number }[] = [{ name, id: 1 }];
 const filtered = filterBy(countries, latin, country => country.name);
+const fuzzyFiltered = filterBy(countries, latin, country => country.name, { fuzzy: true });
 const ids: number[] = filtered.map(country => country.id);

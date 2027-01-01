@@ -172,6 +172,70 @@ test('decline checks its arguments', () => {
   assert.throws(() => decline('სახლი'), { name: 'TypeError', message: 'decline: case must be a string' });
 });
 
+test('matches allows one typing mistake only when fuzzy is enabled', () => {
+  // Off by default.
+  assert.equal(matches('ვარდები', 'vradebi'), false);
+  assert.equal(matches('ვარდები', 'vradebi', { fuzzy: false }), false);
+
+  // Adjacent transposition, substitution, deletion, and insertion.
+  assert.equal(matches('ვარდები', 'vradebi', { fuzzy: true }), true);
+  assert.equal(matches('ვარდების თაიგული', 'vradebi', { fuzzy: true }), true);
+  assert.equal(matches('ვარდები', 'vardabi', { fuzzy: true }), true);
+  assert.equal(matches('ბათუმი', 'batuma', { fuzzy: true }), true);
+  assert.equal(matches('ვარდები', 'vardbi', { fuzzy: true }), true);
+  assert.equal(matches('თბილისი', 'თბილსი', { fuzzy: true }), true);
+  assert.equal(matches('ვარდების თაიგული', 'vardbi', { fuzzy: true }), true);
+  assert.equal(matches('ვარდები', 'vardeebi', { fuzzy: true }), true);
+  assert.equal(matches('ვარდები', 'vardebii', { fuzzy: true }), true);
+  assert.equal(matches('ვარდების თაიგული', 'vardeebi', { fuzzy: true }), true);
+  assert.equal(matches('რა ღირს მიტანა?', 'ra gris mitana', { fuzzy: true }), true);
+
+  // filterBy forwards the fuzzy option.
+  const shops = [{ name: 'ვარდების თაიგული' }, { name: 'ტიტები' }];
+  assert.deepEqual(filterBy(shops, 'vradebi', (shop) => shop.name), []);
+  assert.deepEqual(filterBy(shops, 'vradebi', (shop) => shop.name, { fuzzy: true }), [shops[0]]);
+});
+
+test('matches with fuzzy rejects two mistakes, unrelated words, and short noisy queries', () => {
+  // Two or more mistakes.
+  assert.equal(matches('ვარდები', 'vrdbi', { fuzzy: true }), false);
+  assert.equal(matches('ვარდები', 'vradabi', { fuzzy: true }), false);
+  assert.equal(matches('თბილისი', 'tbisli', { fuzzy: true }), false);
+
+  // Unrelated words and mid-word / prefix-substitution traps.
+  assert.equal(matches('ტიტები', 'vardi', { fuzzy: true }), false);
+  assert.equal(matches('ბათუმი', 'ქუთაისი', { fuzzy: true }), false);
+  assert.equal(matches('ვარდები', 'ვარდნა', { fuzzy: true }), false);
+  assert.equal(matches('სახლი', 'ხალი', { fuzzy: true }), false);
+  assert.equal(matches('სახლი', 'სახე', { fuzzy: true }), false);
+
+  // Short queries (< 4 normalized chars) stay exact-only.
+  assert.equal(matches('სახლი', 'საგ', { fuzzy: true }), false);
+  assert.equal(matches('ვარდები', 'ვრდ', { fuzzy: true }), false);
+  assert.equal(matches('მზე', 'მზა', { fuzzy: true }), false);
+  assert.equal(matches('სახლი', 'ზ', { fuzzy: true }), false);
+  assert.equal(matches('მზე', 'mze', { fuzzy: true }), true);
+
+  // Empty and punctuation-only queries never match.
+  assert.equal(matches('ვარდები', '', { fuzzy: true }), false);
+  assert.equal(matches('ვარდები', '?!', { fuzzy: true }), false);
+});
+
+test('matches validates options', () => {
+  for (const badOptions of [null, 'yes', []]) {
+    assert.throws(
+      () => matches('ვარდები', 'vradebi', badOptions),
+      { name: 'TypeError', message: 'matches: options must be an object' }
+    );
+  }
+  for (const badFuzzy of ['yes', 1, null]) {
+    assert.throws(
+      () => matches('ვარდები', 'vradebi', { fuzzy: badFuzzy }),
+      { name: 'TypeError', message: 'matches: fuzzy must be a boolean' }
+    );
+  }
+});
+
 test('looksLikeGeorgian detects Georgian typed in Latin letters', () => {
   assert.equal(looksLikeGeorgian('ra girs vardebi'), true);
   assert.equal(looksLikeGeorgian('Gamarjoba, rogor xar?'), true);

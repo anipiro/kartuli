@@ -39,8 +39,8 @@ filterBy(shops, 'vardebi', (shop) => shop.name); // [{ name: 'ვარდებ
 | `toLatin(text)` | Georgian to Latin, national system of 2002 |
 | `toGeorgian(text)` | Latin with apostrophes back to Georgian |
 | `normalize(text)` | One comparable form for either alphabet |
-| `matches(text, query)` | Does the text contain the query, in either alphabet? |
-| `filterBy(list, query, getText)` | Keep items whose selected text matches in either alphabet. An empty query returns `[]`. |
+| `matches(text, query, options?)` | Does the text contain the query, in either alphabet? Pass `{ fuzzy: true }` to allow one typing mistake (off by default, requires at least 4 normalized characters). |
+| `filterBy(list, query, getText, options?)` | Keep items whose selected text matches in either alphabet. An empty query returns `[]`. |
 | `findMatch(text, query)` | Where the first match starts and ends in the text, or `null` |
 | `numberToWords(n)` | A whole number in Georgian words |
 | `slugify(text)` | Text for a web address |
