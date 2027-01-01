@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decline, filterBy, findMatch, hasGeorgian, looksLikeGeorgian, matches, moneyToWords, normalize, numberToWords, slugify, syllables, toGeorgian, toLatin } from '../src/index.js';
+import { decline, filterBy, findMatch, fromMtavruli, hasGeorgian, looksLikeGeorgian, matches, moneyToWords, normalize, numberToWords, slugify, syllables, toGeorgian, toLatin, toMtavruli } from '../src/index.js';
 
 test('transliterates with the national system', () => {
   assert.equal(toLatin('წყალი'), "ts'q'ali");
@@ -140,6 +140,8 @@ test('text functions reject non-string inputs with clear TypeErrors', () => {
     ['hasGeorgian', hasGeorgian, ['text']],
     ['toLatin', toLatin, ['text']],
     ['toGeorgian', toGeorgian, ['text']],
+    ['toMtavruli', toMtavruli, ['text']],
+    ['fromMtavruli', fromMtavruli, ['text']],
     ['normalize', normalize, ['text']],
     ['matches', matches, ['text', 'query']],
     ['findMatch', findMatch, ['text', 'query']],
@@ -284,6 +286,32 @@ test('matches validates options', () => {
       { name: 'TypeError', message: 'matches: fuzzy must be a boolean' }
     );
   }
+});
+
+test('toMtavruli and fromMtavruli convert Georgian capitals and preserve mixed text', () => {
+  assert.equal(toMtavruli('საქართველო'), 'ᲡᲐᲥᲐᲠᲗᲕᲔᲚᲝ');
+  assert.equal(fromMtavruli('ᲡᲐᲥᲐᲠᲗᲕᲔᲚᲝ'), 'საქართველო');
+
+  // Mixed Georgian, English (both cases), numbers, emoji, punctuation, and line breaks.
+  assert.equal(toMtavruli('გამარჯობა, Hello World! 123 😀\nთბილისი'), 'ᲒᲐᲛᲐᲠᲯᲝᲑᲐ, Hello World! 123 😀\nᲗᲑᲘᲚᲘᲡᲘ');
+  assert.equal(fromMtavruli('ᲒᲐᲛᲐᲠᲯᲝᲑᲐ, Hello World! 123 😀\nᲗᲑᲘᲚᲘᲡᲘ'), 'გამარჯობა, Hello World! 123 😀\nთბილისი');
+  assert.equal(toMtavruli('Hello 123!'), 'Hello 123!');
+  assert.equal(fromMtavruli('Hello 123!'), 'Hello 123!');
+  assert.equal(toMtavruli(''), '');
+  assert.equal(fromMtavruli(''), '');
+
+  // Already-converted characters stay unchanged.
+  assert.equal(toMtavruli('ᲗᲑᲘᲚᲘᲡᲘ'), 'ᲗᲑᲘᲚᲘᲡᲘ');
+  assert.equal(fromMtavruli('თბილისი'), 'თბილისი');
+
+  // Every valid Unicode 11 Mkhedruli <-> Mtavruli pair survives a round trip,
+  // while U+10FB (჻) and U+10FC (ჼ) and unassigned U+1CBB/U+1CBC stay unchanged.
+  const mkhedruli = 'აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰჱჲჳჴჵჶჷჸჹჺჽჾჿ';
+  const mtavruli = 'ᲐᲑᲒᲓᲔᲕᲖᲗᲘᲙᲚᲛᲜᲝᲞᲟᲠᲡᲢᲣᲤᲥᲦᲧᲨᲩᲪᲫᲬᲭᲮᲯᲰᲱᲲᲳᲴᲵᲶᲷᲸᲹᲺᲽᲾᲿ';
+  assert.equal(toMtavruli(mkhedruli), mtavruli);
+  assert.equal(fromMtavruli(mtavruli), mkhedruli);
+  assert.equal(toMtavruli('\u10fb\u10fc'), '\u10fb\u10fc');
+  assert.equal(fromMtavruli('\u1cbb\u1cbc'), '\u1cbb\u1cbc');
 });
 
 test('looksLikeGeorgian detects Georgian typed in Latin letters', () => {
