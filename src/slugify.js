@@ -10,7 +10,7 @@ export const slugify = (text, { maxLength } = {}) => {
   }
 
   const slug = toLatin(text)
-    .replace(/['’ʼ`]/g, '')
+    .replace(/['’ʼ`·]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 

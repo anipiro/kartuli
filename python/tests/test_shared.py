@@ -31,6 +31,13 @@ class SharedCases(unittest.TestCase):
         self.assertEqual(kartuli.to_georgian(kartuli.to_latin("ბრეთსი")), "ბრეთსი")
         self.assertEqual(kartuli.to_georgian(kartuli.to_latin("ბრედზა")), "ბრედზა")
 
+    def test_search_and_slugs_ignore_the_middle_dot(self):
+        # The dot is a marker, not a sound: text produced by to_latin must match.
+        self.assertEqual(kartuli.normalize("bret·si"), kartuli.normalize("ბრეთსი"))
+        self.assertEqual(kartuli.normalize("bretsi"), "ბრეცი")
+        self.assertEqual(kartuli.normalize("tsqali"), kartuli.normalize("წყალი"))
+        self.assertEqual(kartuli.normalize("alts·haimeri"), kartuli.normalize("ალცჰაიმერი"))
+
     def test_without_a_dot_tsh_reads_as_the_everyday_pair(self):
         self.assertEqual(kartuli.to_latin("საათში"), "saatshi")
         self.assertEqual(kartuli.to_georgian("saatshi"), "საათში")

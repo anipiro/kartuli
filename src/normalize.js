@@ -12,6 +12,13 @@ const MERGED = { ტ: 'თ', კ: 'ქ', პ: 'ფ', ყ: 'ქ', ჭ: 'ჩ', წ
 const DIGRAPHS = new Set(['sh', 'ch', 'gh', 'kh', 'ts', 'dz', 'zh']);
 const APOSTROPHES = new Set(["'", '’', 'ʼ', '`']);
 
+// A dotted spelling names the pairs casual typing cannot write: t·s is თს, not
+// ც, and ts·h is ცჰ. The dot is dropped after the letters are chosen.
+const DOTTED = {
+  't·s': 'თს', 'd·z': 'დზ', 'ts·h': 'ცჰ', 'dz·h': 'ძჰ',
+  tsh: 'თშ', dzh: 'დჟ',
+};
+
 /** One comparable form for Georgian and casual Latin spelling. Not meant for display. */
 export const normalize = (text) => {
   assertText('normalize', 'text', text);
@@ -19,7 +26,7 @@ export const normalize = (text) => {
   return text
     .toLowerCase()
     .replace(/['’ʼ`]/g, '')
-    .replace(/sh|ch|gh|kh|ts|dz|zh|[a-z]/g, (match) => CASUAL[match])
+    .replace(/t·s|d·z|ts·h|dz·h|tsh|dzh|sh|ch|gh|kh|ts|dz|zh|[a-z]/g, (match) => DOTTED[match] ?? CASUAL[match])
     .replace(/[ტკპყჭწღ]/g, (letter) => MERGED[letter])
     .replace(/[^ა-ჰ0-9]+/g, ' ')
     .trim();
@@ -49,8 +56,19 @@ const normalizeWithRanges = (text) => {
   for (const original of text) {
     const start = offset;
     offset += original.length;
+    // A middle dot between two Latin letters marks the pair (t·s is თს, not ც);
+    // the dot itself is dropped, but the letter after it remembers that it had
+    // one before, so the pair is read as თს and not as ts, ც.
+    let dotted = false;
     for (const character of original.toLowerCase()) {
-      if (!APOSTROPHES.has(character)) characters.push({ character, start, end: offset });
+      if (character === '·') {
+        // The dot stands before the letter it marks, so the PREVIOUS letter
+        // carries the flag: in t·s the t is the first letter of the pair.
+        characters[characters.length - 1].dotted = true;
+        continue;
+      }
+      if (APOSTROPHES.has(character)) continue;
+      characters.push({ character, start, end: offset, dotted: false });
     }
   }
 
@@ -63,9 +81,29 @@ const normalizeWithRanges = (text) => {
     let replacement;
     let consumed = 1;
 
-    if (current.character >= 'a' && current.character <= 'z') {
-      const next = characters[index + 1];
-      const pair = current.character + (next?.character ?? '');
+    const next = characters[index + 1];
+    const after = characters[index + 2];
+    const pair = current.character + (next?.character ?? '');
+    const triple = pair + (after?.character ?? '');
+
+    // The pairs a middle dot marks: the flag sits on the first letter or, for
+    // a digraph, on the letter after the digraph.
+    const dottedTriple =
+      current.dotted ? current.character + '·' + (next?.character ?? '') :
+      (DIGRAPHS.has(pair) && next?.dotted) ? pair + '·' + (after?.character ?? '') : null;
+
+    if (dottedTriple !== null && DOTTED[dottedTriple] !== undefined) {
+      // t·s, d·z, ts·h and dz·h: the dot named the pair.
+      replacement = DOTTED[dottedTriple];
+      consumed = dottedTriple === 't·s' || dottedTriple === 'd·z' ? 2 : 3;
+    } else if (DOTTED[triple] !== undefined) {
+      // tsh and dzh without a dot: the everyday pairs თშ and დჟ.
+      replacement = DOTTED[triple];
+      consumed = 3;
+    } else if (DOTTED[pair] !== undefined) {
+      replacement = DOTTED[pair];
+      consumed = 2;
+    } else if (current.character >= 'a' && current.character <= 'z') {
       if (DIGRAPHS.has(pair)) {
         replacement = CASUAL[pair];
         consumed = 2;

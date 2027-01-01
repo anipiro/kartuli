@@ -28,6 +28,17 @@ test('without a dot, tsh reads as the everyday Georgian pair თშ', () => {
   assert.equal(toGeorgian('khutshabati'), 'ხუთშაბათი');
 });
 
+test('search and slugs ignore the middle dot that toLatin writes', () => {
+  // The dot is a marker, not a sound: text produced by toLatin must match.
+  assert.ok(matches('ბრეთსი', toLatin('ბრეთსი')));
+  assert.ok(matches('ალცჰაიმერი', toLatin('ალცჰაიმერი')));
+  assert.ok(matches('bret·si', 'ბრეთსი'));
+  assert.deepEqual(findMatch('bret·si and more', 'ბრეთსი'), { start: 0, end: 8 });
+  assert.deepEqual(findMatch('ბრეთსი და სხვა', 'bret·si'), { start: 0, end: 6 });
+  assert.equal(slugify('ბრეთსი'), 'bretsi');
+  assert.equal(slugify('alts·haimeri'), 'altshaimeri');
+});
+
 test('every letter survives a round trip', () => {
   const alphabet = 'აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ';
   assert.equal(toGeorgian(toLatin(alphabet)), alphabet);
