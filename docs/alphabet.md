@@ -40,4 +40,13 @@ Georgian has 33 letters, one sound each. Everyday text has no capital letters. C
 
 `normalize` gives some letters the same form on purpose, because casual Latin typing cannot tell them apart.
 
+`tsh` and `dzh` are ambiguous in Latin: `ts` can be the letter ც or თ followed by ს, and `dz` can be ძ or დ followed by ზ. A middle dot (·, U+00B7) marks the pair that everyday Georgian words do not have:
+
+| Georgian | `toLatin` | read back as |
+| --- | --- | --- |
+| საათში (in an hour) | `saatshi` | საათში |
+| ალცჰაიმერი (Alzheimer) | `alts·haimeri` | ალცჰაიმერი |
+| ბრეთსი | `bret·si` | ბრეთსი |
+| ბრედზა | `bred·za` | ბრედზა |
+
 Handy test words: წყალი (water), ვარდი (rose), სახლი (house), თბილისი (Tbilisi), გამარჯობა (hello).

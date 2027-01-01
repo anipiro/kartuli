@@ -21,6 +21,22 @@ class SharedCases(unittest.TestCase):
                 with self.subTest(function=name, given=given):
                     self.assertEqual(getattr(kartuli, name)(*args), expected)
 
+    def test_middle_dot_keeps_the_rare_pairs_across_a_round_trip(self):
+        self.assertEqual(kartuli.to_latin("ალცჰაიმერი"), "alts·haimeri")
+        self.assertEqual(kartuli.to_georgian("alts·haimeri"), "ალცჰაიმერი")
+        self.assertEqual(kartuli.to_georgian(kartuli.to_latin("ალცჰაიმერი")), "ალცჰაიმერი")
+        self.assertEqual(kartuli.to_georgian(kartuli.to_latin("ბრეძჰა")), "ბრეძჰა")
+        self.assertEqual(kartuli.to_georgian(kartuli.to_latin("ბრედჟა")), "ბრედჟა")
+        self.assertEqual(kartuli.to_latin("ბრეთსი"), "bret·si")
+        self.assertEqual(kartuli.to_georgian(kartuli.to_latin("ბრეთსი")), "ბრეთსი")
+        self.assertEqual(kartuli.to_georgian(kartuli.to_latin("ბრედზა")), "ბრედზა")
+
+    def test_without_a_dot_tsh_reads_as_the_everyday_pair(self):
+        self.assertEqual(kartuli.to_latin("საათში"), "saatshi")
+        self.assertEqual(kartuli.to_georgian("saatshi"), "საათში")
+        self.assertEqual(kartuli.to_georgian("saprangetshi"), "საფრანგეთში")
+        self.assertEqual(kartuli.to_georgian("khutshabati"), "ხუთშაბათი")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -8,6 +8,26 @@ test('transliterates with the national system', () => {
   assert.equal(toGeorgian("ch'ich'iko"), 'ჭიჭიქო');
 });
 
+test('a middle dot keeps ცჰ and ძჰ apart across a round trip', () => {
+  assert.equal(toLatin('ალცჰაიმერი'), 'alts·haimeri');
+  assert.equal(toGeorgian('alts·haimeri'), 'ალცჰაიმერი');
+  assert.equal(toGeorgian(toLatin('ალცჰაიმერი')), 'ალცჰაიმერი');
+  assert.equal(toGeorgian(toLatin('ბრეძჰა')), 'ბრეძჰა');
+  assert.equal(toGeorgian(toLatin('ბრედჟა')), 'ბრედჟა');
+  assert.equal(toGeorgian(toLatin('ბრეთსი')), 'ბრეთსი');
+  assert.equal(toGeorgian(toLatin('ბრედზა')), 'ბრედზა');
+  assert.equal(toLatin('ბრეთსი'), 'bret·si');
+  // Punctuation and case around the dot do not matter.
+  assert.equal(toGeorgian('Alts·Haimeri'), 'ალცჰაიმერი');
+});
+
+test('without a dot, tsh reads as the everyday Georgian pair თშ', () => {
+  assert.equal(toLatin('საათში'), 'saatshi');
+  assert.equal(toGeorgian('saatshi'), 'საათში');
+  assert.equal(toGeorgian('saprangetshi'), 'საფრანგეთში');
+  assert.equal(toGeorgian('khutshabati'), 'ხუთშაბათი');
+});
+
 test('every letter survives a round trip', () => {
   const alphabet = 'აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ';
   assert.equal(toGeorgian(toLatin(alphabet)), alphabet);
