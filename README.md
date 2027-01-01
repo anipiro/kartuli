@@ -64,6 +64,8 @@ npm test                  # JavaScript; there is nothing to install
 node examples/cities.js   # a small search example
 ```
 
+The library is plain ES modules with no dependencies, so it also works on Bun and Deno: `bun checks/runtimes.js` or `deno run --allow-read checks/runtimes.js` checks a few functions on either runtime. The tests and the type checks run on Node, and CI checks Bun and Deno on pushes to main and on pull requests.
+
 ## Contribute
 
 New to open source? Pick an issue marked [good first issue](https://github.com/anipiro/kartuli/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22good+first+issue%22). The [guide](CONTRIBUTING.md) is in Georgian and English.
