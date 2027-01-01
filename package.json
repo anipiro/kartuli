@@ -5,6 +5,7 @@
   "type": "module",
   "exports": { ".": { "types": "./src/index.d.ts", "default": "./src/index.js" } },
   "files": ["src"],
+  "bin": { "kartuli": "src/cli.js" },
   "scripts": {
     "test": "node --test",
     "test:types": "tsc --noEmit --strict --module NodeNext --target ES2022 checks/types.ts"

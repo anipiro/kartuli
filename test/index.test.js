@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { decline, filterBy, findMatch, hasGeorgian, looksLikeGeorgian, matches, normalize, numberToWords, slugify, syllables, toGeorgian, toLatin } from '../src/index.js';
 
 test('transliterates with the national system', () => {
@@ -187,4 +189,22 @@ test('looksLikeGeorgian rejects English, Georgian script and text without words'
   assert.equal(looksLikeGeorgian(''), false);
   assert.equal(looksLikeGeorgian('123 ?!'), false);
   assert.throws(() => looksLikeGeorgian(null), TypeError);
+});
+
+test('the command line answers and prints help', async () => {
+  const script = fileURLToPath(new URL('../src/cli.js', import.meta.url));
+  const run = (args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+
+  assert.equal(run(['latin', 'წყალი']).stdout, "ts'q'ali\n");
+  assert.equal(run(['georgian', "ts'q'ali"]).stdout, 'წყალი\n');
+  assert.equal(run(['normalize', 'tsqali']).stdout, 'ცქალი\n');
+  assert.equal(run(['words', '1995']).stdout, 'ათას ცხრაას ოთხმოცდათხუთმეტი\n');
+  assert.equal(run(['georgiancheck', 'hello გამარჯობა']).stdout, 'true\n');
+  assert.equal(run(['syllables', 'თბილისი']).stdout, '3\n');
+  assert.equal(run(['slug', 'ვარდების თაიგული, 2026!']).stdout, 'vardebis-taiguli-2026\n');
+  assert.match(run(['--help']).stdout, /Usage:/);
+  assert.match(run([]).stdout, /Usage:/);
+  assert.match(run(['latin']).stdout, /latin needs text/);
+  assert.match(run(['words', 'nope']).stdout, /words needs a number/);
+  assert.match(run(['nope', 'text']).stdout, /Unknown command: nope/);
 });

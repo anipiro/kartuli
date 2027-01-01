@@ -36,6 +36,19 @@ filterBy(shops, 'vardebi', (shop) => shop.name); // [{ name: 'ვარდებ
 | --- | --- |
 | `hasGeorgian(text)` | Is there any Georgian letter? |
 | `looksLikeGeorgian(text)` | Is Latin text probably Georgian? A guess from common words |
+
+## Use from the terminal
+
+The package also installs a command, with one subcommand per function:
+
+```sh
+npx kartuli latin "წყალი"      # ts'q'ali
+npx kartuli georgian "ts'q'ali" # წყალი
+npx kartuli words 1995          # ათას ცხრაას ოთხმოცდათხუთმეტი
+npx kartuli --help              # every command
+```
+
+Commands: `latin`, `georgian`, `normalize`, `words`, `georgiancheck`, `syllables` and `slug`. It is built from what Node itself includes (`util.parseArgs`) and needs nothing installed but Node 20 or newer.
 | `toLatin(text)` | Georgian to Latin, national system of 2002 |
 | `toGeorgian(text)` | Latin with apostrophes back to Georgian |
 | `normalize(text)` | One comparable form for either alphabet |
