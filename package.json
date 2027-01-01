@@ -4,6 +4,7 @@
   "description": "Small tools for Georgian text: transliteration, search across alphabets, numbers in words, slugs",
   "type": "module",
   "exports": { ".": { "types": "./src/index.d.ts", "default": "./src/index.js" } },
+  "bin": { "kartuli": "./src/cli.js" },
   "files": ["src"],
   "scripts": {
     "test": "node --test",
