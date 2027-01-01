@@ -64,7 +64,7 @@ const normalizeWithRanges = (text) => {
       if (character === '·') {
         // The dot stands before the letter it marks, so the PREVIOUS letter
         // carries the flag: in t·s the t is the first letter of the pair.
-        characters[characters.length - 1].dotted = true;
+        if (characters.length > 0) characters[characters.length - 1].dotted = true;
         continue;
       }
       if (APOSTROPHES.has(character)) continue;
