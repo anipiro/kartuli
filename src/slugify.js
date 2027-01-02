@@ -10,6 +10,8 @@ export const slugify = (text, { maxLength } = {}) => {
   }
 
   const slug = toLatin(text)
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
     .replace(/['’ʼ`]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
