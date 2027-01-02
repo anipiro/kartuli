@@ -44,5 +44,62 @@ def number_to_words(n: int) -> str:
 
     return below_1000(n)
 
+_ORDINALS = {
+    1: "პირველი",
+    2: "მეორე",
+    3: "მესამე",
+    4: "მეოთხე",
+    5: "მეხუთე",
+    6: "მეექვსე",
+    7: "მეშვიდე",
+    8: "მერვე",
+    9: "მეცხრე",
+    10: "მეათე",
+    11: "მეთერთმეტე",
+    12: "მეთორმეტე",
+    13: "მეცამეტე",
+    14: "მეთოთხმეტე",
+    15: "მეთხუთმეტე",
+    16: "მეთექვსმეტე",
+    17: "მეჩვიდმეტე",
+    18: "მეთვრამეტე",
+    19: "მეცხრამეტე",
+    20: "მეოცე",
+}
 
-__all__ = ["has_georgian", "normalize", "number_to_words", "to_georgian", "to_latin"]
+_ORDINAL_PARTS = _ORDINALS.copy()
+_ORDINAL_PARTS[1] = "მეერთე"
+
+_EXACT_ORDINALS = {
+    40: "მეორმოცე",
+    60: "მესამოცე",
+    80: "მეოთხმოცე",
+    100: "მეასე",
+}
+
+
+def ordinal(n: int) -> str:
+    """Ordinal number in Georgian for integers from 1 to 100."""
+    if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= 100:
+        raise ValueError("ordinal() supports integers from 1 to 100")
+
+    if n in _ORDINALS:
+        return _ORDINALS[n]
+
+    if n in _EXACT_ORDINALS:
+        return _EXACT_ORDINALS[n]
+
+    multiple = (n // 20) * 20
+    remainder = n % 20
+
+    base = number_to_words(multiple)[:-1]
+    return base + "და" + _ORDINAL_PARTS[remainder]
+
+__all__ = [
+    "has_georgian",
+    "normalize",
+    "number_to_words",
+    "ordinal",
+    "to_georgian",
+    "to_latin",
+]

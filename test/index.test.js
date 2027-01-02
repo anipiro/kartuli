@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decline, filterBy, findMatch, hasGeorgian, looksLikeGeorgian, matches, normalize, numberToWords, slugify, syllables, toGeorgian, toLatin } from '../src/index.js';
+import { decline, filterBy, findMatch, hasGeorgian, looksLikeGeorgian, matches, normalize, numberToWords, ordinal, slugify, syllables, toGeorgian, toLatin } from '../src/index.js';
 
 test('transliterates with the national system', () => {
   assert.equal(toLatin('წყალი'), "ts'q'ali");
@@ -67,7 +67,34 @@ test('writes numbers in words', () => {
   assert.equal(numberToWords(-5), 'მინუს ხუთი');
   assert.throws(() => numberToWords(1.5), RangeError);
 });
+test('writes ordinal numbers in Georgian words', () => {
+  const words = {
+    1: 'პირველი',
+    2: 'მეორე',
+    3: 'მესამე',
+    10: 'მეათე',
+    20: 'მეოცე',
+    21: 'ოცდამეერთე',
+    30: 'ოცდამეათე',
+    40: 'მეორმოცე',
+    41: 'ორმოცდამეერთე',
+    60: 'მესამოცე',
+    75: 'სამოცდამეთხუთმეტე',
+    80: 'მეოთხმოცე',
+    99: 'ოთხმოცდამეცხრამეტე',
+    100: 'მეასე',
+  };
 
+  for (const [n, expected] of Object.entries(words)) {
+    assert.equal(ordinal(Number(n)), expected);
+  }
+});
+
+test('ordinal rejects invalid inputs', () => {
+  for (const value of [0, 101, -1, 1.5, NaN, Infinity, '75', null, true]) {
+    assert.throws(() => ordinal(value), RangeError);
+  }
+});
 test('makes slugs and detects Georgian', () => {
   assert.equal(slugify('ვარდების თაიგული, 2026!'), 'vardebis-taiguli-2026');
   assert.ok(hasGeorgian('hello გამარჯობა'));

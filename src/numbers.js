@@ -5,7 +5,24 @@ const TO_TWENTY = [
 const TWENTIES = ['', 'ოც', 'ორმოც', 'სამოც', 'ოთხმოც'];
 const HUNDREDS = ['', 'ას', 'ორას', 'სამას', 'ოთხას', 'ხუთას', 'ექვსას', 'შვიდას', 'რვაას', 'ცხრაას'];
 const SCALES = [[1e9, 'მილიარდ'], [1e6, 'მილიონ'], [1e3, 'ათას']];
+const ORDINALS = [
+  '',
+  'პირველი', 'მეორე', 'მესამე', 'მეოთხე', 'მეხუთე',
+  'მეექვსე', 'მეშვიდე', 'მერვე', 'მეცხრე', 'მეათე',
+  'მეთერთმეტე', 'მეთორმეტე', 'მეცამეტე', 'მეთოთხმეტე',
+  'მეთხუთმეტე', 'მეთექვსმეტე', 'მეჩვიდმეტე',
+  'მეთვრამეტე', 'მეცხრამეტე', 'მეოცე',
+];
 
+const ORDINAL_PARTS = [...ORDINALS];
+ORDINAL_PARTS[1] = 'მეერთე';
+
+const EXACT_ORDINALS = {
+  40: 'მეორმოცე',
+  60: 'მესამოცე',
+  80: 'მეოთხმოცე',
+  100: 'მეასე',
+};
 // Georgian counts in twenties: 75 is "three twenties and fifteen".
 const below100 = (n) => {
   if (n <= 20) return TO_TWENTY[n];
@@ -34,4 +51,20 @@ export const numberToWords = (n) => {
     return rest ? `${head}${stem} ${numberToWords(rest)}` : `${head}${stem}ი`;
   }
   return below1000(n);
+};
+/** Ordinal number in Georgian words, from 1 to 100. */
+export const ordinal = (n) => {
+  if (!Number.isSafeInteger(n) || n < 1 || n > 100) {
+    throw new RangeError('ordinal needs a whole number between 1 and 100');
+  }
+
+  if (n <= 20) return ORDINALS[n];
+
+  if (EXACT_ORDINALS[n]) return EXACT_ORDINALS[n];
+
+  const multiple = Math.floor(n / 20) * 20;
+  const remainder = n % 20;
+  const base = numberToWords(multiple).slice(0, -1);
+
+  return `${base}და${ORDINAL_PARTS[remainder]}`;
 };
