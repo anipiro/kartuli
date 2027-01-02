@@ -93,6 +93,8 @@ export const normalize = (text) => {
 
   return text
     .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
     .replace(/['’ʼ`]/g, '')
     .replace(/sh|ch|gh|kh|ts|dz|zh|[a-z]/g, (match) => CASUAL[match])
     .replace(/[ტკპყჭწღ]/g, (letter) => MERGED[letter])
@@ -137,7 +139,7 @@ const normalizeWithRanges = (text) => {
   for (const original of text) {
     const start = offset;
     offset += original.length;
-    for (const character of original.toLowerCase()) {
+    for (const character of original.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')) {
       if (!APOSTROPHES.has(character)) characters.push({ character, start, end: offset });
     }
   }

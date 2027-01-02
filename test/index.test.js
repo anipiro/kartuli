@@ -74,6 +74,19 @@ test('findMatch returns the first match or null when there is no match', () => {
   assert.equal(findMatch('თბილისი', '   '), null);
 });
 
+test('keeps accented Latin letters in slugify, normalize, matches, and findMatch', () => {
+  assert.equal(slugify('café'), 'cafe');
+  assert.equal(slugify('naïve résumé'), 'naive-resume');
+  assert.equal(slugify('Crème brûlée, თბილისი!'), 'creme-brulee-tbilisi');
+  assert.equal(normalize('café'), normalize('cafe'));
+  assert.equal(normalize('naïve résumé'), normalize('naive resume'));
+  assert.equal(normalize('Café თბილისი'), normalize('cafe თბილისი'));
+  assert.equal(matches('café', 'cafe'), true);
+  assert.deepEqual(findMatch('Visit café today', 'cafe'), { start: 6, end: 10 });
+  assert.deepEqual(findMatch('café', 'café'), { start: 0, end: 4 });
+  assert.deepEqual(findMatch('cafe\u0301', 'cafe'), { start: 0, end: 4 });
+});
+
 test('writes numbers in words', () => {
   const words = {
     0: 'ნული', 20: 'ოცი', 21: 'ოცდაერთი', 40: 'ორმოცი', 75: 'სამოცდათხუთმეტი', 99: 'ოთხმოცდაცხრამეტი',
