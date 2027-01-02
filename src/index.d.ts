@@ -13,5 +13,6 @@ export type GrammaticalCase =
   | 'nominative' | 'ergative' | 'dative' | 'genitive' | 'instrumental' | 'adverbial' | 'vocative';
 export function decline(noun: string, grammaticalCase: GrammaticalCase): string;
 export function looksLikeGeorgian(text: string): boolean;
+export function fixLayout(text: string): string;
 export function toMtavruli(text: string): string;
 export function fromMtavruli(text: string): string;
