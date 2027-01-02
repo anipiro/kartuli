@@ -7,3 +7,4 @@ export { syllables } from './syllables.js';
 export { decline } from './decline.js';
 export { looksLikeGeorgian } from './detect.js';
 export { fixLayout } from './layout.js';
+export { toMtavruli, fromMtavruli } from './mtavruli.js';
