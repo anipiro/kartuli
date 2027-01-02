@@ -39,10 +39,11 @@ filterBy(shops, 'vardebi', (shop) => shop.name); // [{ name: 'ვარდებ
 | `toLatin(text)` | Georgian to Latin, national system of 2002 |
 | `toGeorgian(text)` | Latin with apostrophes back to Georgian |
 | `normalize(text)` | One comparable form for either alphabet |
-| `matches(text, query)` | Does the text contain the query, in either alphabet? |
-| `filterBy(list, query, getText)` | Keep items whose selected text matches in either alphabet. An empty query returns `[]`. |
+| `matches(text, query, options?)` | Does the text contain the query, in either alphabet? Pass `{ fuzzy: true }` to allow one typing mistake (off by default, requires at least 4 normalized characters). |
+| `filterBy(list, query, getText, options?)` | Keep items whose selected text matches in either alphabet. An empty query returns `[]`. |
 | `findMatch(text, query)` | Where the first match starts and ends in the text, or `null` |
 | `numberToWords(n)` | A whole number in Georgian words |
+| `moneyToWords(amount)` | An amount in lari and tetri in Georgian words, rounded to the nearest tetri |
 | `slugify(text)` | Text for a web address |
 | `decline(noun, case)` | One case of a regular noun ending in ი: `decline('სახლი', 'ergative')` is `სახლმა` |
 
@@ -63,6 +64,8 @@ cd kartuli
 npm test                  # JavaScript; there is nothing to install
 node examples/cities.js   # a small search example
 ```
+
+The library is plain ES modules with no dependencies, so it also works on Bun and Deno: `bun checks/runtimes.js` or `deno run --allow-read checks/runtimes.js` checks a few functions on either runtime. The tests and the type checks run on Node, and CI checks Bun and Deno on pushes to main and on pull requests.
 
 ## Contribute
 

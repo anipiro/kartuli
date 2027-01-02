@@ -9,6 +9,18 @@ has_georgian("hello")  # False
 to_latin("წყალი")      # "ts'q'ali"
 ```
 
+## From the terminal
+
+```
+python -m kartuli latin "წყალი"       # ts'q'ali
+python -m kartuli georgian "ts'q'ali" # წყალი
+python -m kartuli normalize "TS'Q'ALI"
+python -m kartuli number 1995
+python -m kartuli has-georgian hello  # false
+```
+
+Run `python -m kartuli --help` to see every command.
+
 ## Add a function
 
 1. Take an [issue marked python](https://github.com/anipiro/kartuli/issues?q=is%3Aissue+is%3Aopen+label%3Apython+no%3Aassignee) with the comment `/take`.

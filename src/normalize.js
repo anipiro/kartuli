@@ -11,6 +11,81 @@ const CASUAL = {
 const MERGED = { ტ: 'თ', კ: 'ქ', პ: 'ფ', ყ: 'ქ', ჭ: 'ჩ', წ: 'ც', ღ: 'გ' };
 const DIGRAPHS = new Set(['sh', 'ch', 'gh', 'kh', 'ts', 'dz', 'zh']);
 const APOSTROPHES = new Set(["'", '’', 'ʼ', '`']);
+const MIN_FUZZY_LENGTH = 4;
+
+/** True when `a` and `b` are at Damerau-Levenshtein distance <= 1. */
+const withinOneMistake = (a, b) => {
+  if (a === b) return true;
+  const diff = a.length - b.length;
+
+  if (diff === 0) {
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i += 1;
+    // One substitution.
+    if (a.slice(i + 1) === b.slice(i + 1)) return true;
+    // One adjacent transposition.
+    return (
+      i + 1 < a.length
+      && a[i] === b[i + 1]
+      && a[i + 1] === b[i]
+      && a.slice(i + 2) === b.slice(i + 2)
+    );
+  }
+
+  if (Math.abs(diff) === 1) {
+    const shorter = diff < 0 ? a : b;
+    const longer = diff < 0 ? b : a;
+    let i = 0;
+    while (i < shorter.length && shorter[i] === longer[i]) i += 1;
+    return shorter.slice(i) === longer.slice(i + 1);
+  }
+
+  return false;
+};
+
+/** Match `needle` against word-aligned windows in `haystack` allowing one typing mistake. */
+const matchesWithOneMistake = (haystack, needle) => {
+  if (needle.length < MIN_FUZZY_LENGTH) return false;
+  const isMultiWord = needle.includes(' ');
+
+  for (let start = 0; start < haystack.length; start += 1) {
+    if (start > 0 && haystack[start - 1] !== ' ') continue;
+
+    let wordEnd = haystack.indexOf(' ', start);
+    if (wordEnd === -1) wordEnd = haystack.length;
+    const limit = isMultiWord ? haystack.length : wordEnd;
+
+    for (const delta of [-1, 0, 1]) {
+      const len = needle.length + delta;
+      const end = start + len;
+      if (len < 1 || end > limit) continue;
+
+      const atWordEnd = end === haystack.length || haystack[end] === ' ';
+      // Avoid truncating a word and substituting its final letter (e.g. სახლი vs სახე),
+      // while still allowing inflected stems (e.g. ვარდების vs vradebi).
+      if (!atWordEnd && haystack[end - 1] !== needle[needle.length - 1]) continue;
+
+      const candidate = haystack.slice(start, end);
+      if (!withinOneMistake(candidate, needle)) continue;
+
+      // Avoid matching a truncated word by treating a character from its tail as an
+      // extra insertion (e.g. თბილისი vs tbisli matching თბილი + inserted ს).
+      if (!isMultiWord && delta === -1 && !atWordEnd) {
+        let diffIdx = 0;
+        while (diffIdx < candidate.length && candidate[diffIdx] === needle[diffIdx]) {
+          diffIdx += 1;
+        }
+        const inserted = needle[diffIdx];
+        const tail = haystack.slice(end, wordEnd);
+        if (tail.includes(inserted)) continue;
+      }
+
+      return true;
+    }
+  }
+
+  return false;
+};
 
 /** One comparable form for Georgian and casual Latin spelling. Not meant for display. */
 export const normalize = (text) => {
@@ -26,16 +101,29 @@ export const normalize = (text) => {
 };
 
 /** True if `text` contains `query`, whichever alphabet either is typed in. */
-export const matches = (text, query) => {
+export const matches = (text, query, options = {}) => {
   assertText('matches', 'text', text);
   assertText('matches', 'query', query);
 
+  if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+    throw new TypeError('matches: options must be an object');
+  }
+  const { fuzzy = false } = options;
+  if (typeof fuzzy !== 'boolean') {
+    throw new TypeError('matches: fuzzy must be a boolean');
+  }
+
   const needle = normalize(query);
-  return needle !== '' && normalize(text).includes(needle);
+  if (needle === '') return false;
+
+  const haystack = normalize(text);
+  if (haystack.includes(needle)) return true;
+
+  return fuzzy && matchesWithOneMistake(haystack, needle);
 };
 /** Keep the original items whose selected text matches the query. */
-export const filterBy = (list, query, getText) =>
-  list.filter((item) => matches(getText(item), query));
+export const filterBy = (list, query, getText, options) =>
+  list.filter((item) => matches(getText(item), query, options));
 /**
  * Normalize text while keeping the original UTF-16 range for every output character.
  * The mapping lets findMatch return offsets that can be passed to String.prototype.slice.

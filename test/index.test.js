@@ -1,7 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decline, filterBy, findMatch, hasGeorgian, looksLikeGeorgian, matches, normalize, numberToWords, ordinal, slugify, syllables, toGeorgian, toLatin } from '../src/index.js';
-
+import {
+  decline,
+  filterBy,
+  findMatch,
+  fromMtavruli,
+  hasGeorgian,
+  looksLikeGeorgian,
+  matches,
+  moneyToWords,
+  normalize,
+  numberToWords,
+  ordinal,
+  slugify,
+  syllables,
+  toGeorgian,
+  toLatin,
+  toMtavruli,
+} from '../src/index.js';
 test('transliterates with the national system', () => {
   assert.equal(toLatin('წყალი'), "ts'q'ali");
   assert.equal(toLatin('საქართველო'), 'sakartvelo');
@@ -19,6 +35,23 @@ test('matches casual Latin spelling', () => {
   assert.ok(matches('ra girs mitana?', 'მიტან'));
   assert.ok(!matches('ტიტები', 'vardi'));
   assert.ok(!matches('ტიტები', '?!'));
+});
+
+test('normalize handles mixed Georgian, English, numbers, emoji, and line breaks', () => {
+  assert.equal(normalize('გამარჯობა, hello! 123 😀'), 'გამარჯობა ჰელლო 123');
+  assert.equal(normalize('თბილისი\nBatumi\t42'), 'თბილისი ბათუმი 42');
+  assert.equal(normalize('hello😀world'), 'ჰელლო ცორლდ');
+  assert.equal(normalize('😀🚀🌹'), '');
+  assert.equal(normalize(''), '');
+});
+
+test('matches handles mixed text, numbers, emoji, and line breaks', () => {
+  assert.equal(matches('გამარჯობა, hello! 123 😀', 'hello'), true);
+  assert.equal(matches('თბილისი\nBatumi\t42', 'ბათუმი'), true);
+  assert.equal(matches('Order 🚀 123', '123'), true);
+  assert.equal(matches('🚀😀🌹', 'ბათუმი'), false);
+  assert.equal(matches('', 'hello'), false);
+  assert.equal(matches('hello', ''), false);
 });
 
 test('filterBy keeps matching items in order across both alphabets', () => {
@@ -95,6 +128,39 @@ test('ordinal rejects invalid inputs', () => {
     assert.throws(() => ordinal(value), RangeError);
   }
 });
+
+test('moneyToWords writes lari and tetri, leaving out an empty part', () => {
+  assert.equal(moneyToWords(25.5), 'ოცდახუთი ლარი და ორმოცდაათი თეთრი');
+  assert.equal(moneyToWords(350.5), 'სამას ორმოცდაათი ლარი და ორმოცდაათი თეთრი');
+  assert.equal(moneyToWords(175.25), 'ას სამოცდათხუთმეტი ლარი და ოცდახუთი თეთრი');
+  assert.equal(moneyToWords(1800), 'ათას რვაასი ლარი');
+  assert.equal(moneyToWords(1), 'ერთი ლარი');
+  assert.equal(moneyToWords(0.5), 'ორმოცდაათი თეთრი');
+  assert.equal(moneyToWords(0.01), 'ერთი თეთრი');
+});
+
+test('moneyToWords rounds to the nearest tetri before splitting', () => {
+  assert.equal(moneyToWords(1.999), 'ორი ლარი');
+  assert.equal(moneyToWords(1.004), 'ერთი ლარი');
+  assert.equal(moneyToWords(1.005), 'ერთი ლარი და ერთი თეთრი');
+  assert.equal(moneyToWords(-1.005), 'მინუს ერთი ლარი და ერთი თეთრი');
+  assert.equal(moneyToWords(2.675), 'ორი ლარი და სამოცდარვა თეთრი');
+});
+
+test('moneyToWords puts one minus in front, but never on zero', () => {
+  assert.equal(moneyToWords(-0.5), 'მინუს ორმოცდაათი თეთრი');
+  assert.equal(moneyToWords(-25.5), 'მინუს ოცდახუთი ლარი და ორმოცდაათი თეთრი');
+  for (const zero of [0, -0, 0.004, -0.004]) assert.equal(moneyToWords(zero), 'ნული ლარი');
+});
+
+test('moneyToWords rejects non-numbers and amounts that are too large', () => {
+  const largest = `${numberToWords(999999999999)} ლარი და ოთხმოცდაცხრამეტი თეთრი`;
+  assert.equal(moneyToWords(999999999999.99), largest);
+  assert.equal(moneyToWords(-999999999999.99), `მინუს ${largest}`);
+  for (const bad of [NaN, Infinity, -Infinity, '25', null, undefined, 999999999999.995, 1e12, -1e12]) {
+    assert.throws(() => moneyToWords(bad), { name: 'RangeError', message: /^moneyToWords / }, String(bad));
+  }
+});
 test('makes slugs and detects Georgian', () => {
   assert.equal(slugify('ვარდების თაიგული, 2026!'), 'vardebis-taiguli-2026');
   assert.ok(hasGeorgian('hello გამარჯობა'));
@@ -117,6 +183,8 @@ test('text functions reject non-string inputs with clear TypeErrors', () => {
     ['hasGeorgian', hasGeorgian, ['text']],
     ['toLatin', toLatin, ['text']],
     ['toGeorgian', toGeorgian, ['text']],
+    ['toMtavruli', toMtavruli, ['text']],
+    ['fromMtavruli', fromMtavruli, ['text']],
     ['normalize', normalize, ['text']],
     ['matches', matches, ['text', 'query']],
     ['findMatch', findMatch, ['text', 'query']],
@@ -199,6 +267,96 @@ test('decline checks its arguments', () => {
   assert.throws(() => decline('სახლი'), { name: 'TypeError', message: 'decline: case must be a string' });
 });
 
+test('matches allows one typing mistake only when fuzzy is enabled', () => {
+  // Off by default.
+  assert.equal(matches('ვარდები', 'vradebi'), false);
+  assert.equal(matches('ვარდები', 'vradebi', { fuzzy: false }), false);
+
+  // Adjacent transposition, substitution, deletion, and insertion.
+  assert.equal(matches('ვარდები', 'vradebi', { fuzzy: true }), true);
+  assert.equal(matches('ვარდების თაიგული', 'vradebi', { fuzzy: true }), true);
+  assert.equal(matches('ვარდები', 'vardabi', { fuzzy: true }), true);
+  assert.equal(matches('ბათუმი', 'batuma', { fuzzy: true }), true);
+  assert.equal(matches('ვარდები', 'vardbi', { fuzzy: true }), true);
+  assert.equal(matches('თბილისი', 'თბილსი', { fuzzy: true }), true);
+  assert.equal(matches('ვარდების თაიგული', 'vardbi', { fuzzy: true }), true);
+  assert.equal(matches('ვარდები', 'vardeebi', { fuzzy: true }), true);
+  assert.equal(matches('ვარდები', 'vardebii', { fuzzy: true }), true);
+  assert.equal(matches('ვარდების თაიგული', 'vardeebi', { fuzzy: true }), true);
+  assert.equal(matches('რა ღირს მიტანა?', 'ra gris mitana', { fuzzy: true }), true);
+
+  // filterBy forwards the fuzzy option.
+  const shops = [{ name: 'ვარდების თაიგული' }, { name: 'ტიტები' }];
+  assert.deepEqual(filterBy(shops, 'vradebi', (shop) => shop.name), []);
+  assert.deepEqual(filterBy(shops, 'vradebi', (shop) => shop.name, { fuzzy: true }), [shops[0]]);
+});
+
+test('matches with fuzzy rejects two mistakes, unrelated words, and short noisy queries', () => {
+  // Two or more mistakes.
+  assert.equal(matches('ვარდები', 'vrdbi', { fuzzy: true }), false);
+  assert.equal(matches('ვარდები', 'vradabi', { fuzzy: true }), false);
+  assert.equal(matches('თბილისი', 'tbisli', { fuzzy: true }), false);
+
+  // Unrelated words and mid-word / prefix-substitution traps.
+  assert.equal(matches('ტიტები', 'vardi', { fuzzy: true }), false);
+  assert.equal(matches('ბათუმი', 'ქუთაისი', { fuzzy: true }), false);
+  assert.equal(matches('ვარდები', 'ვარდნა', { fuzzy: true }), false);
+  assert.equal(matches('სახლი', 'ხალი', { fuzzy: true }), false);
+  assert.equal(matches('სახლი', 'სახე', { fuzzy: true }), false);
+
+  // Short queries (< 4 normalized chars) stay exact-only.
+  assert.equal(matches('სახლი', 'საგ', { fuzzy: true }), false);
+  assert.equal(matches('ვარდები', 'ვრდ', { fuzzy: true }), false);
+  assert.equal(matches('მზე', 'მზა', { fuzzy: true }), false);
+  assert.equal(matches('სახლი', 'ზ', { fuzzy: true }), false);
+  assert.equal(matches('მზე', 'mze', { fuzzy: true }), true);
+
+  // Empty and punctuation-only queries never match.
+  assert.equal(matches('ვარდები', '', { fuzzy: true }), false);
+  assert.equal(matches('ვარდები', '?!', { fuzzy: true }), false);
+});
+
+test('matches validates options', () => {
+  for (const badOptions of [null, 'yes', []]) {
+    assert.throws(
+      () => matches('ვარდები', 'vradebi', badOptions),
+      { name: 'TypeError', message: 'matches: options must be an object' }
+    );
+  }
+  for (const badFuzzy of ['yes', 1, null]) {
+    assert.throws(
+      () => matches('ვარდები', 'vradebi', { fuzzy: badFuzzy }),
+      { name: 'TypeError', message: 'matches: fuzzy must be a boolean' }
+    );
+  }
+});
+
+test('toMtavruli and fromMtavruli convert Georgian capitals and preserve mixed text', () => {
+  assert.equal(toMtavruli('საქართველო'), 'ᲡᲐᲥᲐᲠᲗᲕᲔᲚᲝ');
+  assert.equal(fromMtavruli('ᲡᲐᲥᲐᲠᲗᲕᲔᲚᲝ'), 'საქართველო');
+
+  // Mixed Georgian, English (both cases), numbers, emoji, punctuation, and line breaks.
+  assert.equal(toMtavruli('გამარჯობა, Hello World! 123 😀\nთბილისი'), 'ᲒᲐᲛᲐᲠᲯᲝᲑᲐ, Hello World! 123 😀\nᲗᲑᲘᲚᲘᲡᲘ');
+  assert.equal(fromMtavruli('ᲒᲐᲛᲐᲠᲯᲝᲑᲐ, Hello World! 123 😀\nᲗᲑᲘᲚᲘᲡᲘ'), 'გამარჯობა, Hello World! 123 😀\nთბილისი');
+  assert.equal(toMtavruli('Hello 123!'), 'Hello 123!');
+  assert.equal(fromMtavruli('Hello 123!'), 'Hello 123!');
+  assert.equal(toMtavruli(''), '');
+  assert.equal(fromMtavruli(''), '');
+
+  // Already-converted characters stay unchanged.
+  assert.equal(toMtavruli('ᲗᲑᲘᲚᲘᲡᲘ'), 'ᲗᲑᲘᲚᲘᲡᲘ');
+  assert.equal(fromMtavruli('თბილისი'), 'თბილისი');
+
+  // Every valid Unicode 11 Mkhedruli <-> Mtavruli pair survives a round trip,
+  // while U+10FB (჻) and U+10FC (ჼ) and unassigned U+1CBB/U+1CBC stay unchanged.
+  const mkhedruli = 'აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰჱჲჳჴჵჶჷჸჹჺჽჾჿ';
+  const mtavruli = 'ᲐᲑᲒᲓᲔᲕᲖᲗᲘᲙᲚᲛᲜᲝᲞᲟᲠᲡᲢᲣᲤᲥᲦᲧᲨᲩᲪᲫᲬᲭᲮᲯᲰᲱᲲᲳᲴᲵᲶᲷᲸᲹᲺᲽᲾᲿ';
+  assert.equal(toMtavruli(mkhedruli), mtavruli);
+  assert.equal(fromMtavruli(mtavruli), mkhedruli);
+  assert.equal(toMtavruli('\u10fb\u10fc'), '\u10fb\u10fc');
+  assert.equal(fromMtavruli('\u1cbb\u1cbc'), '\u1cbb\u1cbc');
+});
+
 test('looksLikeGeorgian detects Georgian typed in Latin letters', () => {
   assert.equal(looksLikeGeorgian('ra girs vardebi'), true);
   assert.equal(looksLikeGeorgian('Gamarjoba, rogor xar?'), true);
@@ -214,4 +372,46 @@ test('looksLikeGeorgian rejects English, Georgian script and text without words'
   assert.equal(looksLikeGeorgian(''), false);
   assert.equal(looksLikeGeorgian('123 ?!'), false);
   assert.throws(() => looksLikeGeorgian(null), TypeError);
+});
+
+// Small seeded random generator (mulberry32): the same seed always gives the same numbers from 0 to 1.
+const seededRandom = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+};
+
+test('random strings never throw, and normalizing twice changes nothing', () => {
+  const pieces = [
+    ...'აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ',
+    ...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    ...'0123456789',
+    ...'🚀😀🌹❤',
+    ...' \'-',
+  ];
+  // The same strings on every run. Try others with an environment variable: SEED=2 npm test
+  const seed = Number(process.env.SEED ?? 1);
+  assert.ok(Number.isInteger(seed), 'SEED must be a whole number');
+  const next = seededRandom(seed);
+  const random = (limit) => Math.floor(next() * limit);
+  const randomText = () => Array.from({ length: random(30) }, () => pieces[random(pieces.length)]).join('');
+  const functions = { hasGeorgian, looksLikeGeorgian, toLatin, toGeorgian, normalize, slugify, syllables };
+
+  for (let i = 0; i < 3000; i += 1) {
+    const text = randomText();
+    const query = randomText();
+    const input = `seed ${seed}, text ${JSON.stringify(text)}, query ${JSON.stringify(query)}`;
+
+    for (const [name, fn] of Object.entries(functions)) {
+      assert.doesNotThrow(() => fn(text), `${name} threw on ${input}`);
+    }
+    assert.doesNotThrow(() => matches(text, query), `matches threw on ${input}`);
+    assert.doesNotThrow(() => matches(text, query, { fuzzy: true }), `fuzzy matches threw on ${input}`);
+    assert.doesNotThrow(() => filterBy([text], query, (item) => item), `filterBy threw on ${input}`);
+    assert.doesNotThrow(() => findMatch(text, query), `findMatch threw on ${input}`);
+
+    const once = normalize(text);
+    assert.equal(normalize(once), once, `normalize twice differs for ${input}`);
+  }
 });

@@ -14,7 +14,7 @@ CASES = json.loads((Path(__file__).parents[2] / "shared" / "cases.json").read_te
 
 
 class SharedCases(unittest.TestCase):
-    def test_same_results_as_javascript(self):
+    def test_same_results_as_javascript(self) -> None:
         for name in kartuli.__all__:
             for given, expected in CASES[name]:
                 args = given if isinstance(given, list) else [given]
