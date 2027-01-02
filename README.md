@@ -32,6 +32,26 @@ const shops = [{ name: 'ვარდები' }, { name: 'ტიტები' }
 filterBy(shops, 'vardebi', (shop) => shop.name); // [{ name: 'ვარდები' }]
 ```
 
+### CommonJS
+
+`require('kartuli')` works with Node's native `require(esm)` support because the package entry point and its imports have no top-level `await`. It returns an object with the named exports:
+
+```cjs
+const { toLatin } = require('kartuli');
+
+console.log(toLatin('წყალი')); // "ts'q'ali"
+```
+
+Support was added in Node 20.17.0 and 22.0.0, but not every Node 20 release supports it by default: Node 20.17–20.18 requires `--experimental-require-module`, while Node 20.19+ works without the flag. Node 20.0–20.16 and Node 21 do not support it. On Node 22, the flag is required through 22.11; Node 22.12+ and Node 23+ work without it. It is no longer experimental starting in Node 24.15.0 and Node 25.4.0, on their respective release lines; the experimental warning stops appearing by default in Node 20.19.0, 22.13.0, and 23.5.0. See [Node's `require(esm)` documentation](https://nodejs.org/api/modules.html#loading-ecmascript-modules-using-require) for details.
+
+If your Node version does not support `require(esm)` or requires its experimental flag, use dynamic `import()` from CommonJS instead:
+
+```cjs
+import('kartuli').then(({ toLatin }) => {
+  console.log(toLatin('წყალი')); // "ts'q'ali"
+});
+```
+
 | Function | What it does |
 | --- | --- |
 | `hasGeorgian(text)` | Is there any Georgian letter? |
